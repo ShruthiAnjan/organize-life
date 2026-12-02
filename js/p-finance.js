@@ -170,7 +170,7 @@ const monthNav = () => LOS.monthPicker('fmonth', curMonth());
 LOS.register('finance', {title: 'Finance Hub', icon: 'wallet',
   render() {
     const tab = LOS.tab('finance', 'overview');
-    const tabs = [['overview', 'Overview'], ['expenses', 'Expenses'], ['income', 'Income'], ['budget', 'Budget'], ['bills', 'Bills'], ['loans', 'Loans'], ['savings', 'Savings'], ['reports', 'Reports']];
+    const tabs = [['overview', 'Overview'], ['expenses', 'Expenses'], ['income', 'Income'], ['budget', 'Budget'], ['bills', 'Bills'], ['loans', 'Loans'], ['savings', 'Savings'], ['reports', 'Insights']];
     return LOS.hero('finance', {title: 'Finance Hub', script: 'money, mindfully', tone: 'butter', sub: 'Only what you enter — no guesses. Everything recalculates as you go.', actions: `<button class="btn" data-action="add-income">${I('plus')} Income</button><button class="btn primary" data-action="add-expense">${I('plus')} Expense</button>`}) + LOS.tabsHtml('finance', tabs, tab) + ({overview, expenses, income, budget, bills, loans, savings, reports})[tab]();
   }
 });
@@ -302,7 +302,7 @@ function reports() {
 }
 
 /* ---------- widget, calendar, notifications, search, quick add ---------- */
-LOS.widgets.finance = {title: 'Money this month', tone: 'butter', link: ['finance', 'Finance'], render() {
+LOS.widgets.finance = {title: 'Finance Hub', tone: 'butter', link: ['finance', 'Open'], render() {
   const m = D.month(); const inc = Fin.income(m), exp = Fin.expenses(m), bud = Fin.budgetTotal(m);
   const up = Store.all('bill').filter(b => !b.paid).sort(by(b => b.due)).slice(0, 3);
   return `<div class="stats flat" style="grid-template-columns:1fr 1fr;gap:12px"><div class="stat"><span class="v" style="font-size:24px">${$m(Fin.totalDebt(), {whole: true})}</span><span class="l">Loan balance</span></div><div class="stat"><span class="v" style="font-size:24px">${$m(exp, {whole: true})}</span><span class="l">Spent this month</span></div><div class="stat"><span class="v" style="font-size:24px">${bud ? $m(bud - exp, {whole: true}) : inc ? $m(inc - exp, {whole: true}) : '—'}</span><span class="l">${bud ? 'Budget remaining' : 'Income left'}</span></div><div class="stat"><span class="v" style="font-size:24px">${up.length}</span><span class="l">Unpaid bills</span></div>${Store.all('savepot').length ? `<div class="stat"><span class="v" style="font-size:24px">${$m(Fin.totalSaved(), {whole: true})}</span><span class="l">Total saved</span></div>` : ''}</div>

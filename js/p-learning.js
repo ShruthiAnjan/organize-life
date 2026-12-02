@@ -19,7 +19,7 @@ const projName = id => (Store.get('lproject', id) || {}).name || 'General';
 const projColor = id => (Store.get('lproject', id) || {}).color || '#7B62C9';
 
 LOS.editLProject = id => { const p = id ? Store.get('lproject', id) : null;
-  LOS.openForm({title: p ? 'Edit subject' : 'New learning project', fields: [{k: 'name', label: 'Subject / project', required: true, list: SUGGEST}, {k: 'color', label: 'Colour', type: 'color'}, {k: 'target', label: 'Target date', type: 'date'}, {k: 'desc', label: 'Why I’m learning this', type: 'textarea', rows: 2}],
+  LOS.openForm({title: p ? 'Edit subject' : 'New subject', fields: [{k: 'name', label: 'Subject', required: true, list: SUGGEST}, {k: 'color', label: 'Colour', type: 'color'}, {k: 'target', label: 'Target date', type: 'date'}, {k: 'desc', label: 'Why I’m learning this', type: 'textarea', rows: 2}],
     values: p || {color: '#7B62C9'}, onSave: d => Store.put('lproject', Object.assign({}, p || {}, d)),
     onDelete: p ? () => { tasks().filter(t => t.projectId === p.id).forEach(t => Store.del('ltask', t.id)); Store.del('lproject', p.id); } : null}); };
 const ltFields = () => [
@@ -83,7 +83,7 @@ LOS.register('learning', {title: 'Learning Hub', icon: 'book',
   render() {
     const tab = LOS.tab('learning', 'board'); const wk = L.minutesIn(D.range('week'));
     return LOS.hero('learning', {title: 'Learning Hub', script: 'curiosity, compounded', tone: 'lav', sub: `${hrs(wk)} studied this week · ${tasks().filter(t => t.status === 'Completed').length} of ${tasks().length} topics completed`, actions: `<button class="btn" data-action="plan-study">${I('cal')} Schedule</button><button class="btn" data-action="log-study">${I('clock')} Log time</button><button class="btn primary" data-action="add-ltask">${I('plus')} Topic</button>`}) +
-      LOS.tabsHtml('learning', [['board', 'Board'], ['subjects', 'Subjects'], ['schedule', 'Study schedule'], ['courses', 'Courses & certifications'], ['analytics', 'Analytics']], tab) + ({board, subjects, schedule, courses, analytics})[tab]();
+      LOS.tabsHtml('learning', [['board', 'Board'], ['subjects', 'Subjects'], ['schedule', 'Study schedule'], ['courses', 'Courses & certifications'], ['analytics', 'Insights']], tab) + ({board, subjects, schedule, courses, analytics})[tab]();
   },
   mount(el) { if (LOS.tab('learning', 'board') === 'board') LOS.dnd(el, {item: '.kcard', zone: '.kcol', onDrop: (id, z) => LOS.actions['ltask-status']({dataset: {id}, value: z.dataset.status})}); }
 });
@@ -138,7 +138,7 @@ function analytics() {
 }
 LOS.actions['study-goal'] = () => LOS.openForm({title: 'Weekly study goal', size: 'narrow', fields: [{k: 'studyGoal', label: 'Hours per week', type: 'number', min: 0, max: 100, step: .5}], values: {studyGoal: Store.settings().studyGoal}, onSave: d => Store.setSettings({studyGoal: d.studyGoal})});
 
-LOS.widgets.learning = {title: 'Learning', tone: 'lav', link: ['learning', 'Learning'], render() {
+LOS.widgets.learning = {title: 'Learning Hub', tone: 'lav', link: ['learning', 'Open'], render() {
   const ts = tasks(); const cur = ts.filter(t => t.status === 'Currently Learning' || t.status === 'Practicing').slice(0, 3);
   const wk = L.minutesIn(D.range('week')); const goal = num(Store.settings().studyGoal);
   const ms = ts.filter(t => t.status === 'Completed').length + ts.flatMap(t => t.lessons || []).filter(l => l.done).length;

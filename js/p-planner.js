@@ -188,27 +188,31 @@ LOS.prioritiesBlock = () => {
 LOS.todayStats = () => { const s = Tasks.todaySet(); const done = s.filter(isDone).length; return {total: s.length, done, pending: s.length - done, p: pct(done, s.length)}; };
 LOS.register('today', {title: 'Today', icon: 'sun', hideable: false,
   render() {
-    const st = LOS.todayStats(); const t = D.today();
-    const set = Tasks.todaySet().filter(x => !(x.top && x.topDate === t)).sort((a, b) => (isDone(a) - isDone(b)) || PRANK[a.priority] - PRANK[b.priority]);
-    const carried = Tasks.all().filter(isOverdue).sort(by(x => x.due));
-    const day = Store.get('day', t) || {};
-    const agenda = LOS.calendarItems(t, t).filter(x => x.type !== 'task');
+    const t = D.today(); const k = LOS.state.filters.tday || t; const isToday = k === t;
+    const st = isToday ? LOS.todayStats() : (() => { const s2 = Tasks.all().filter(x => x.due === k && x.status !== 'Cancelled'); const d2 = s2.filter(isDone).length; return {total: s2.length, done: d2, pending: s2.length - d2, p: pct(d2, s2.length)}; })();
+    const set = (isToday ? Tasks.todaySet().filter(x => !(x.top && x.topDate === t)) : Tasks.all().filter(x => x.due === k && x.status !== 'Cancelled')).sort((a, b) => (isDone(a) - isDone(b)) || PRANK[a.priority] - PRANK[b.priority]);
+    const carried = isToday ? Tasks.all().filter(isOverdue).sort(by(x => x.due)) : [];
+    const day = Store.get('day', k) || {};
+    const agenda = LOS.calendarItems(k, k).filter(x => x.type !== 'task');
     const blocks = (day.blocks || []).slice().sort(by(b => b.start));
-    return LOS.hero('today', {title: D.long(t), script: 'one thing at a time', tone: 'peach', sub: st.total ? `${st.done} of ${st.total} done today. ${st.pending ? 'Gentle progress is still progress.' : 'Everything for today is done — enjoy it.'}` : 'A blank page. Choose up to three priorities to begin.',
-      actions: `<button class="btn" data-action="focus-mode">${I('target')} Focus mode</button><button class="btn primary" data-action="new-task" data-due="${t}">${I('plus')} Add task</button>`}) +
+    const nav = `<div class="toolbar"><button class="icon-btn" data-action="tday" data-d="-1" aria-label="Previous day">${I('left')}</button><b style="min-width:230px;text-align:center">${esc(D.long(k))}</b><button class="icon-btn" data-action="tday" data-d="1" aria-label="Next day">${I('right')}</button>${isToday ? '' : `<button class="btn sm" data-action="tday" data-d="0">Back to today</button>`}<input type="date" class="input" value="${k}" data-change="period-date" data-key="tday" aria-label="Go to date"></div>`;
+    const word = isToday ? 'today' : D.rel(k).toLowerCase() === 'tomorrow' ? 'tomorrow' : 'this day';
+    return LOS.hero('today', {title: isToday ? 'Today' : D.fmt(k, {weekday: 'long', month: 'long', day: 'numeric'}), script: 'one thing at a time', tone: 'peach', sub: isToday ? `${esc(D.long(t))} · ` + (st.total ? `${st.done} of ${st.total} done. ${st.pending ? 'Gentle progress is still progress.' : 'Everything for today is done — enjoy it.'}` : 'A blank page. Choose up to three priorities to begin.') : `Planning ahead or looking back — ${plural(st.total, 'task')} on this day.`,
+      actions: `<button class="btn" data-action="focus-mode">${I('target')} Focus mode</button><button class="btn primary" data-action="new-task" data-due="${k}">${I('plus')} Add task</button>`}) + nav +
     `<div class="grid g3">
-      <div class="card tint-peach span2"><div class="card-h"><h3>Today’s three</h3><span class="eyebrow" style="flex:none">max 3</span></div>${LOS.prioritiesBlock()}</div>
+      ${isToday ? `<div class="card tint-peach span2"><div class="card-h"><h3>Today’s priorities</h3><span class="eyebrow" style="flex:none">max 3</span></div>${LOS.prioritiesBlock()}</div>` : ''}
       <div class="card" style="display:flex;flex-direction:column;align-items:center;gap:10px;justify-content:center">${C.ring(st.p, {size: 150, sub: `${st.done}/${st.total} tasks`})}<div class="small muted">${st.pending ? plural(st.pending, 'task') + ' left' : st.total ? 'All done ✿' : 'Nothing planned yet'}</div></div>
       ${carried.length ? `<div class="card spanall" style="background:#FBF6E6"><div class="card-h"><h3>Carried over</h3><button class="btn sm" data-action="rollover" data-to="${t}">Move all to today</button><button class="btn sm ghost" data-action="rollover" data-to="${D.add(t, 1)}">…or tomorrow</button></div><p class="small muted" style="margin:-6px 0 8px">These slipped past their dates. That happens — pick what still matters and let the rest wait.</p>${carried.slice(0, 8).map(x => LOS.taskRow(x)).join('')}${carried.length > 8 ? `<button class="btn sm ghost" data-route="planner" data-tab="list">See all ${carried.length}</button>` : ''}</div>` : ''}
-      <div class="card span2"><div class="card-h"><h3>Also on today</h3><button class="btn sm ghost" data-action="new-task" data-due="${t}">${I('plus')} Add</button></div>${set.length ? set.map(x => LOS.taskRow(x)).join('') : LOS.empty('Nothing else scheduled', 'Your priorities are the whole plan. Lovely.')}</div>
-      <div class="card"><div class="card-h"><h3>Schedule</h3><button class="btn sm ghost" data-action="add-block" data-date="${t}">${I('plus')} Block</button></div>
-        ${blocks.length || agenda.length ? [...blocks.map(b => ({time: b.start, html: `<div class="item"><span class="chip lav">${esc(D.time(b.start))}${b.end ? '–' + esc(D.time(b.end)) : ''}</span><span class="grow">${esc(b.label)}</span><button class="icon-btn sm" data-action="del-block" data-date="${t}" data-id="${b.id}" aria-label="Remove">${I('x')}</button></div>`})), ...agenda.map(a => ({time: a.time || '99', html: `<div class="item clickable" data-action="cal-open" data-key="${esc(a.key)}"><span class="chip ${a.cls || ''}">${a.time ? esc(D.time(a.time)) : esc(a.label)}</span><span class="grow">${esc(a.title)}</span></div>`}))].sort(by(x => x.time)).map(x => x.html).join('') : LOS.empty('No time blocks', 'Block time for your priorities so they have a home.')}
+      <div class="card span2"><div class="card-h"><h3>${isToday ? 'Other tasks today' : 'Tasks'}</h3><button class="btn sm ghost" data-action="new-task" data-due="${k}">${I('plus')} Add</button></div>${set.length ? set.map(x => LOS.taskRow(x)).join('') : LOS.empty(isToday ? 'Nothing else scheduled' : 'Nothing planned yet', isToday ? 'Your priorities are the whole plan. Lovely.' : '')}</div>
+      <div class="card"><div class="card-h"><h3>Schedule</h3><button class="btn sm ghost" data-action="new-event" data-date="${k}" data-tip="Add an appointment">${I('cal')}</button><button class="btn sm ghost" data-action="add-block" data-date="${k}">${I('plus')} Time block</button></div>
+        ${blocks.length || agenda.length ? [...blocks.map(b => ({time: b.start, html: `<div class="item"><span class="chip lav">${esc(D.time(b.start))}${b.end ? '–' + esc(D.time(b.end)) : ''}</span><span class="grow">${esc(b.label)}</span><button class="icon-btn sm" data-action="del-block" data-date="${k}" data-id="${b.id}" aria-label="Remove">${I('x')}</button></div>`})), ...agenda.map(a => ({time: a.time || '99', html: `<div class="item clickable" data-action="cal-open" data-key="${esc(a.key)}"><span class="chip ${a.cls || ''}">${a.time ? esc(D.time(a.time)) : esc(a.label)}</span><span class="grow">${esc(a.title)}</span></div>`}))].sort(by(x => x.time)).map(x => x.html).join('') : LOS.empty('Nothing scheduled', 'Add time blocks for your priorities, or appointments.')}
       </div>
-      ${LOS.habitsToday ? `<div class="card tint-sage"><div class="card-h"><h3>Habits</h3><button class="btn sm ghost" data-route="goals" data-tab="habits">All</button></div>${LOS.habitsToday()}</div>` : ''}
-      <div class="card span2"><div class="card-h"><h3>Notes & reflection</h3></div>${dayNotes(t, day)}</div>
+      ${isToday && LOS.habitsToday ? `<div class="card tint-sage"><div class="card-h"><h3>Habits today</h3><button class="btn sm ghost" data-route="goals" data-tab="habits">All</button></div>${LOS.habitsToday()}</div>` : ''}
+      <div class="card ${isToday ? 'span2' : 'spanall'}"><div class="card-h"><h3>Notes & reflection</h3></div>${dayNotes(k, day)}</div>
     </div>`;
   }
 });
+LOS.actions.tday = el => { const d = +el.dataset.d; LOS.state.filters.tday = d ? D.add(LOS.state.filters.tday || D.today(), d) : D.today(); if (LOS.state.filters.tday === D.today()) delete LOS.state.filters.tday; LOS.render(); };
 function dayNotes(k, day) {
   return `<div class="grid g2"><div class="field"><label for="dn-notes">Daily notes</label><textarea id="dn-notes" class="input" rows="4" data-input="day-field" data-date="${k}" data-f="notes" placeholder="Brain-dump here…">${esc(day.notes || '')}</textarea></div>
   <div class="field"><label for="dn-refl">End-of-day reflection</label><textarea id="dn-refl" class="input" rows="4" data-input="day-field" data-date="${k}" data-f="reflection" placeholder="What went well? What can wait for tomorrow?">${esc(day.reflection || '')}</textarea></div></div><div class="tiny muted" style="margin-top:6px">Saves automatically.</div>`;
@@ -414,13 +418,13 @@ LOS.actions.pf = el => { F()[el.dataset.k] = el.value; LOS.render(); };
 LOS.actions.pfq = LOS.debounce(el => { F().pq = el.value; LOS.render(true); setTimeout(() => { const i = $('[data-input=pfq]'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }, 0); }, 250);
 LOS.actions['pf-clear'] = () => { ['pcat', 'pprio', 'pstatus', 'pproj', 'pq', 'pdate', 'pcomp'].forEach(k => delete F()[k]); LOS.render(); };
 
-const VIEWS = [['board', 'Board'], ['list', 'List'], ['table', 'Table'], ['calendar', 'Calendar'], ['timeline', 'Timeline'], ['day', 'Daily'], ['week', 'Weekly'], ['month', 'Monthly'], ['year', 'Yearly']];
+const VIEWS = [['board', 'Board'], ['list', 'List'], ['table', 'Table'], ['timeline', 'Timeline'], ['week', 'Week'], ['month', 'Month'], ['year', 'Year']];
 LOS.register('planner', {title: 'My Planner', icon: 'kanban',
   render() {
-    const v = LOS.tab('planner', 'board');
+    let v = LOS.tab('planner', 'board'); if (v === 'calendar') v = LOS.state.tabs.planner = 'month'; if (v === 'day') { v = LOS.state.tabs.planner = 'board'; }
     const all = Tasks.all(); const open = all.filter(isOpen).length;
     const head = LOS.hero('planner', {title: 'My Planner', script: 'plan your life, beautifully', tone: 'lav', sub: `${plural(open, 'open task')} · ${all.filter(isDone).length} completed`, actions: `<button class="btn primary" data-action="new-task">${I('plus')} New task</button>`});
-    const views = {board, list, table, calendar, timeline, day: dayPlan, week: weekPlan, month: monthPlan, year: yearPlan};
+    const views = {board, list, table, timeline, week: weekPlan, month: monthPlan, year: yearPlan};
     const needsFilter = ['board', 'list', 'table', 'timeline'].includes(v);
     return head + LOS.tabsHtml('planner', VIEWS, v) + (needsFilter ? filterBar() : '') + views[v]();
   },
@@ -461,10 +465,7 @@ function table() {
 LOS.actions.psort = el => { const f = F(); if (f.psort === el.dataset.k) f.pdir = f.pdir === 'desc' ? 'asc' : 'desc'; else { f.psort = el.dataset.k; f.pdir = 'asc'; } LOS.render(); };
 LOS.actions['export-tasks'] = () => LOS.exportFile('tasks.csv', LOS.toCSV(Tasks.all(), [['Title', 'title'], ['Status', 'status'], ['Priority', 'priority'], ['Category', 'category'], ['Project', 'project'], ['Start', 'start'], ['Due', 'due'], ['Est min', 'estMin'], ['Actual min', 'actualMin'], ['Completed', 'completedAt'], ['Tags', 'tags'], ['Repeat', 'recur'], ['Notes', 'notes']]), 'text/csv');
 
-function calendar() {
-  const m = F().pmonth || D.month();
-  return `<div class="toolbar">${LOS.monthPicker('pmonth', m)}<span class="spacer"></span><button class="btn sm ${F().stickerMode ? 'terra' : ''}" data-action="sticker-mode">${I('sparkle')} ${F().stickerMode ? 'Done with stickers' : 'Stickers'}</button><div class="legend" style="margin:0">${[['task', '#8E7AB5', 'Tasks'], ['event', '#C98770', 'Events'], ['bill', '#C9A04A', 'Bills'], ['job', '#C46A7E', 'Career'], ['study', '#7E9A72', 'Study']].map(([k, c, l]) => `<span><i style="background:${c}"></i>${l}</span>`).join('')}</div><button class="btn sm" data-action="new-event">${I('plus')} Event</button></div>${F().stickerMode ? LOS.stickerTray() : ''}${LOS.monthGrid(m, {sm: !!F().stickerMode})}<p class="tiny muted">Click any day to see everything and add tasks or events.</p>`;
-}
+function calLegend() { return `<div class="legend" style="margin:0">${[['task', '#8E7AB5', 'Tasks'], ['event', '#C98770', 'Events'], ['bill', '#C9A04A', 'Bills'], ['job', '#C46A7E', 'Career'], ['study', '#7E9A72', 'Study']].map(([k, c, l]) => `<span><i style="background:${c}"></i>${l}</span>`).join('')}</div>`; }
 LOS.actions.pmonth = el => { const d = +el.dataset.d; F().pmonth = d ? D.monthAdd(F().pmonth || D.month(), d) : D.month(); LOS.render(); };
 function timeline() {
   const l = filtered().filter(t => t.due || t.start).filter(t => t.status !== 'Cancelled');
@@ -478,20 +479,6 @@ function timeline() {
 }
 LOS.actions.ptl = el => { const d = +el.dataset.d; F().ptl = d ? D.add(F().ptl || D.add(D.weekStart(), -7), d) : D.add(D.weekStart(), -7); LOS.render(); };
 
-function dayPlan() {
-  const k = F().pday || D.today(); const day = Store.get('day', k) || {};
-  const tasks = Tasks.all().filter(t => t.due === k && t.status !== 'Cancelled').sort((a, b) => isDone(a) - isDone(b) || PRANK[a.priority] - PRANK[b.priority]);
-  const items = LOS.calendarItems(k, k).filter(x => x.type !== 'task');
-  const blocks = (day.blocks || []).slice().sort(by(b => b.start));
-  const hours = Array.from({length: 17}, (_, i) => i + 6);
-  return `<div class="toolbar"><button class="icon-btn" data-action="pday" data-d="-1" aria-label="Previous day">${I('left')}</button><h3 style="min-width:260px;text-align:center">${D.long(k)}</h3><button class="icon-btn" data-action="pday" data-d="1" aria-label="Next day">${I('right')}</button><button class="btn sm" data-action="pday" data-d="0">Today</button><input type="date" class="input" value="${k}" data-change="period-date" data-key="pday" aria-label="Jump to date"></div>
-  <div class="grid g3"><div class="card"><div class="card-h"><h3>Time blocks</h3><button class="btn sm" data-action="add-block" data-date="${k}">${I('plus')} Block</button></div>
-    <div style="position:relative">${hours.map(h => { const hh = String(h).padStart(2, '0'); const bs = blocks.filter(b => b.start.slice(0, 2) === hh); const ev = items.filter(i => i.time && i.time.slice(0, 2) === hh); return `<div class="row top" style="border-top:1px solid var(--line);min-height:38px;padding:4px 0"><span class="tiny muted" style="width:52px">${D.time(hh + ':00')}</span><div class="grow stack" style="gap:4px">${bs.map(b => `<div class="chip lav" style="height:auto;padding:4px 10px;justify-content:space-between">${esc(b.label)} · ${esc(D.time(b.start))}${b.end ? '–' + esc(D.time(b.end)) : ''}<button class="icon-btn sm" style="width:20px;height:20px" data-action="del-block" data-date="${k}" data-id="${b.id}" aria-label="Remove">${I('x')}</button></div>`).join('')}${ev.map(i => `<div class="chip peach clickable" data-action="cal-open" data-key="${esc(i.key)}">${esc(i.title)}</div>`).join('')}</div></div>`; }).join('')}</div></div>
-  <div class="card"><div class="card-h"><h3>Tasks</h3><button class="btn sm" data-action="new-task" data-due="${k}">${I('plus')}</button></div>${k === D.today() ? `<div class="eyebrow" style="margin:4px 0 8px">Priorities</div>${Tasks.priorities().map(LOS.prioCard).join('') || '<p class="small muted">No priorities pinned — use ★ on a task.</p>'}<div class="divider"></div>` : ''}${tasks.map(t => LOS.taskRow(t)).join('') || LOS.empty('Nothing due', '')}
-    <div class="divider"></div><div class="card-h"><h4 style="flex:1">Appointments</h4><button class="btn sm ghost" data-action="new-event" data-date="${k}">${I('plus')}</button></div>${items.map(i => `<div class="item clickable" data-action="cal-open" data-key="${esc(i.key)}"><span class="chip ${i.cls}">${i.time ? esc(D.time(i.time)) : esc(i.label)}</span><span class="grow">${esc(i.title)}</span></div>`).join('') || '<p class="small muted">None</p>'}</div>
-  <div class="card"><div class="card-h"><h3>Notes</h3></div>${dayNotes(k, day).replace('class="grid g2"', 'class="stack"')}</div></div>`;
-}
-LOS.actions.pday = el => { const d = +el.dataset.d; F().pday = d ? D.add(F().pday || D.today(), d) : D.today(); LOS.render(); };
 
 function weekPlan() {
   const ws = F().pweek || D.weekStart(); const we = D.add(ws, 6);
@@ -535,11 +522,11 @@ function monthPlan() {
   const done = tasks.filter(isDone).length;
   const dates = LOS.calendarItems(...range).filter(i => i.type !== 'task').sort(by(i => i.date));
   const goals = mo.goals || [];
-  return `<div class="toolbar">${LOS.monthPicker('pmonth', m)}</div>
+  return `<div class="toolbar">${LOS.monthPicker('pmonth', m)}<span class="spacer"></span>${calLegend()}<button class="btn sm ${F().stickerMode ? 'terra' : ''}" data-action="sticker-mode">${I('sparkle')} ${F().stickerMode ? 'Done with stickers' : 'Stickers'}</button><button class="btn sm" data-action="new-event" data-date="${m === D.month() ? D.today() : D.monthStart(m)}">${I('plus')} Event</button></div>${F().stickerMode ? LOS.stickerTray() : ''}
   <div class="grid g3"><div class="stack" style="gap:18px"><div class="card tint-butter"><div class="card-h"><h3>This month’s focus</h3><button class="btn sm" data-action="edit-list" data-kind="month" data-id="${m}" data-f="goals" data-title="Monthly goals">${I('edit')}</button></div>${goals.length ? goals.map(o => `<label class="item check"><input type="checkbox" class="cb" ${o.done ? 'checked' : ''} data-change="toggle-list" data-kind="month" data-id="${m}" data-f="goals" data-item="${o.id}"><span>${esc(o.t)}</span></label>`).join('') : '<p class="small muted">Add a few monthly goals.</p>'}</div>
   <div class="card"><div class="card-h"><h3>Progress</h3></div><div class="stats flat"><div class="stat"><span class="v">${done}/${tasks.length}</span><span class="l">tasks done</span></div><div class="stat"><span class="v">${pct(goals.filter(g => g.done).length, goals.length)}%</span><span class="l">goals done</span></div></div><div style="margin-top:12px">${LOS.bar(pct(done, tasks.length))}</div></div>
   <div class="card"><div class="card-h"><h3>Important dates & deadlines</h3><button class="btn sm ghost" data-action="new-event" data-date="${D.monthStart(m)}" data-type="Important date">${I('plus')}</button></div>${dates.length ? dates.slice(0, 14).map(i => `<div class="item clickable" data-action="cal-open" data-key="${esc(i.key)}"><span class="chip ${i.cls}">${D.fmt(i.date)}</span><span class="grow small">${esc(i.title)}</span></div>`).join('') : '<p class="small muted">No dates yet.</p>'}</div></div>
-  <div class="span2">${LOS.monthGrid(m)}</div></div>`;
+  <div class="span2">${LOS.monthGrid(m, {sm: !!F().stickerMode})}<p class="tiny muted">Click any day to see everything on it and add tasks or events.</p></div></div>`;
 }
 function yearPlan() {
   const y = F().pyear || D.today().slice(0, 4); const yr = Store.get('year', y) || {};

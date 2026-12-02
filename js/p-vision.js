@@ -86,7 +86,7 @@ LOS.register('vision', {title: 'Vision & Inspiration', icon: 'sparkle',
     mlist = ord === 'custom' ? mlist : mlist.slice().sort(by(m => m.date || '', ord === 'new' ? -1 : 1));
     const linked = ms.filter(m => m.visionId && Store.get('vision', m.visionId)).length;
     const cats = new Set(vs.map(v => v.category).filter(Boolean));
-    return LOS.hero('vision', {title: 'My Vision & Inspiration', script: 'where I’m going · how far I’ve come', tone: 'lav', sub: 'Two boards: the life you’re working towards, and the life you’re actually living. Both are yours alone.'}) +
+    return LOS.hero('vision', {title: 'Vision & Inspiration', script: 'where I’m going · how far I’ve come', tone: 'lav', sub: 'Two boards: the life you’re working towards, and the life you’re actually living. Both are yours alone.'}) +
     `<section><div class="row wrap" style="margin-bottom:6px"><div class="grow"><div class="eyebrow">Part one</div><h2>My Vision Board <span class="small" style="font:500 15px var(--sans);color:var(--terra);letter-spacing:0">the life I am working towards</span></h2></div><button class="btn primary" data-action="vb-upload" data-kind="vision">${I('upload')} Upload photos</button></div>
     ${boardBar('vision')}<div class="toolbar">${LOS.seg('vcat', [['', 'Everything'], ...VCATS.filter(c => vs.some(v => v.category === c)).map(c => [c, c])], vc)}<span class="spacer"></span><span class="tiny muted">Drag to rearrange · ${I('resize')} to resize</span></div>
     ${board('vision', vlist, vc ? 1 : 8)}</section>

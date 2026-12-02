@@ -83,7 +83,7 @@ LOS.register('career', {title: 'Career Hub', icon: 'brief',
     const tab = LOS.tab('career', 'pipeline');
     const jobs = Store.all('job');
     return LOS.hero('career', {title: 'Career Hub', script: 'the next chapter', tone: 'pink', sub: `${plural(jobs.filter(applied).length, 'application')} · ${jobs.filter(active).length} active · ${jobs.filter(j => j.status === 'Offer Received').length} offers`, actions: `<button class="btn" data-action="add-contact">${I('users')} Contact</button><button class="btn primary" data-action="add-job">${I('plus')} Application</button>`}) +
-      LOS.tabsHtml('career', [['pipeline', 'Pipeline'], ['list', 'All applications'], ['analytics', 'Analytics'], ['prep', 'Interview prep'], ['network', 'Networking']], tab) + ({pipeline, list, analytics, prep, network})[tab]();
+      LOS.tabsHtml('career', [['pipeline', 'Pipeline'], ['list', 'All applications'], ['analytics', 'Insights'], ['prep', 'Interview prep'], ['network', 'Networking']], tab) + ({pipeline, list, analytics, prep, network})[tab]();
   },
   mount(el) { if (LOS.tab('career', 'pipeline') === 'pipeline') LOS.dnd(el, {item: '.kcard', zone: '.kcol', onDrop: (id, z) => { const j = Store.get('job', id); j && setStage(j, z.dataset.status); }}); }
 });
@@ -151,7 +151,7 @@ function network() {
 }
 
 /* integrations */
-LOS.widgets.career = {title: 'Career', tone: 'pink', link: ['career', 'Pipeline'], render() {
+LOS.widgets.career = {title: 'Career Hub', tone: 'pink', link: ['career', 'Open'], render() {
   const s = LOS.careerStats(); const t = D.today();
   const ivs = s.jobs.filter(j => j.interviewDate && j.interviewDate.slice(0, 10) >= t).length;
   const fus = [...s.jobs.filter(j => j.followUp && j.followUp >= D.add(t, -7)).map(j => ({d: j.followUp, t: j.company})), ...Store.all('contact').filter(c => c.followUp).map(c => ({d: c.followUp, t: c.name}))].sort(by(x => x.d)).slice(0, 3);

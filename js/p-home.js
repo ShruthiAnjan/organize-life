@@ -19,7 +19,7 @@ const QUOTES = [
 LOS.quoteOfDay = () => { const d = D.parse(D.today()); const i = Math.floor((d - new Date(d.getFullYear(), 0, 0)) / 864e5); return QUOTES[i % QUOTES.length]; };
 const greeting = () => { const h = new Date().getHours(); return h < 5 ? 'Good night' : h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'; };
 
-const TILES = [['today', 'Daily Planner', 'sun'], ['planner', 'Task Manager', 'kanban'], ['goals', 'Goals & Habits', 'target'], ['finance', 'Finance', 'wallet'], ['career', 'Career', 'brief'], ['learning', 'Learning', 'book'], ['kitchen', 'Meal Planner', 'cup'], ['wellness', 'Wellness', 'heart'], ['selfcare', 'Self Care', 'flower'], ['hobbies', 'Hobbies', 'brush'], ['vision', 'Vision Board', 'sparkle'], ['reports', 'Reports', 'chart']];
+const TILES = [['today', 'sun'], ['planner', 'kanban'], ['goals', 'target'], ['finance', 'wallet'], ['career', 'brief'], ['learning', 'book'], ['kitchen', 'cup'], ['wellness', 'heart'], ['selfcare', 'flower'], ['hobbies', 'brush'], ['vision', 'sparkle'], ['reports', 'chart']];
 const TILE_BG = ['#E4D6C9', '#D9CEC4', '#DEDBCF', '#E9DFD0', '#E2D2CB', '#D8CFC8', '#EBE3D9', '#DCCBC3', '#E6D9CF', '#D5D2C5', '#E7DCCB', '#E2DAD2'];
 
 const DEFAULT_WIDGETS = [['priorities', 'l'], ['progress', 's'], ['habits', 's'], ['finance', 'm'], ['career', 'm'], ['learning', 'm'], ['wellness', 'l'], ['calendar', 'l'], ['goals', 'l'], ['achievements', 'l']];
@@ -47,7 +47,7 @@ LOS.register('home', {title: 'Home', icon: 'home', hideable: false,
         <div class="quote">“${esc(q)}”<small>— ${esc(a)}</small></div></div>
       <div class="clock"><div class="tm" id="clock-t">${now.toLocaleTimeString(undefined, {hour: '2-digit', minute: '2-digit'})}</div><div class="dw">${D.dow(t, 'long')}</div></div>
     </section>
-    <div class="tiles">${TILES.filter(([p]) => !hiddenSec[p] && LOS.pages[p]).map(([p, l, ic], i) => { const img = LOS.imgSrc((s.tiles || {})[p]); return `<button class="tile" data-route="${p}"><div class="a" style="background:${TILE_BG[i]}">${img ? `<img src="${esc(img)}" alt="">` : `<div class="art">${I(ic)}</div>`}<span class="tedit" data-action="tile-img" data-page="${p}" role="button" tabindex="0" data-tip="${img ? 'Change picture' : 'Add a picture'}" aria-label="Change picture">${I(img ? 'edit' : 'image')}</span></div><span>${esc(l)}</span></button>`; }).join('')}</div>
+    <div class="tiles">${TILES.filter(([p]) => !hiddenSec[p] && LOS.pages[p]).map(([p, ic], i) => { const l = LOS.pages[p].title; const img = LOS.imgSrc((s.tiles || {})[p]); return `<button class="tile" data-route="${p}"><div class="a" style="background:${TILE_BG[i]}">${img ? `<img src="${esc(img)}" alt="">` : `<div class="art">${I(ic)}</div>`}<span class="tedit" data-action="tile-img" data-page="${p}" role="button" tabindex="0" data-tip="${img ? 'Change picture' : 'Add a picture'}" aria-label="Change picture">${I(img ? 'edit' : 'image')}</span></div><span>${esc(l)}</span></button>`; }).join('')}</div>
     <p class="tiny muted" style="margin:-14px 0 22px">Hover a tile (or tap its round button on a phone) to add your own picture.</p>
     <div class="row" style="margin-bottom:14px"><h2 class="grow">My life at a glance</h2>${editing ? `<span class="small muted">Drag to reorder · resize · hide</span><button class="btn sm primary" data-action="edit-widgets">Done</button>` : `<button class="btn sm ghost" data-action="edit-widgets">${I('grid')} Customize</button>`}</div>
     ${editing && layout.some(w => w.hidden) ? `<div class="notice" style="margin-bottom:14px">Hidden: ${layout.filter(w => w.hidden).map(w => `<button class="btn sm" data-action="w-show" data-id="${w.id}">${I('eye')} ${esc(LOS.widgets[w.id].title)}</button>`).join(' ')}</div>` : ''}
@@ -83,17 +83,17 @@ LOS.actions['edit-profile'] = () => {
 };
 
 /* core widgets */
-LOS.widgets.priorities = {title: 'Today’s priorities', tone: 'peach', link: ['today', 'Today'], render: () => LOS.prioritiesBlock()};
-LOS.widgets.progress = {title: 'Daily progress', link: ['today', 'Open'], render() {
+LOS.widgets.priorities = {title: 'Today’s priorities', tone: 'peach', link: ['today', 'Open'], render: () => LOS.prioritiesBlock()};
+LOS.widgets.progress = {title: 'Today’s progress', link: ['today', 'Open'], render() {
   const st = LOS.todayStats();
   return `<div style="display:flex;flex-direction:column;align-items:center;gap:8px">${C.ring(st.p, {sub: `${st.done} of ${st.total}`})}<div class="small muted">${st.total ? (st.pending ? plural(st.pending, 'task') + ' pending' : 'All done for today ✿') : 'No tasks for today yet'}</div></div>`;
 }};
-LOS.widgets.calendar = {title: 'Coming up', link: ['planner', 'Calendar', 'calendar'], render() {
+LOS.widgets.calendar = {title: 'Coming up', link: ['planner', 'Open', 'month'], render() {
   const t = D.today(); const items = LOS.calendarItems(t, D.add(t, 14)).filter(i => !/done/.test(i.cls || '')).sort((a, b) => (a.date + (a.time || '')).localeCompare(b.date + (b.time || ''))).slice(0, 8);
   if (!items.length) return LOS.empty('Nothing in the next two weeks', 'Tasks, bills, interviews and events will show here.');
   return items.map(i => `<div class="item clickable" data-action="cal-open" data-key="${esc(i.key)}"><span class="chip ${i.cls}" style="min-width:86px;justify-content:center">${esc(D.rel(i.date))}</span><span class="grow small">${esc(i.title)}</span><span class="tiny muted">${esc(i.label)}</span></div>`).join('');
 }};
-LOS.widgets.achievements = {title: 'Recent achievements', tone: 'sage', link: ['vision', 'Life in Motion'], render() {
+LOS.widgets.achievements = {title: 'Recent achievements', tone: 'sage', link: ['vision', 'Open'], render() {
   const since = D.add(D.today(), -30);
   const items = [];
   LOS.Tasks.all().filter(t => t.completedAt >= since && (t.top || ['Critical', 'High'].includes(t.priority))).forEach(t => items.push({d: t.completedAt, ic: 'check', t: t.title, s: 'Task completed'}));
