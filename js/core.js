@@ -299,15 +299,16 @@ LOS.pickImages = (multiple = true) => new Promise(res => {
 LOS.toast = (msg, opts = {}) => {
   const t = document.createElement('div'); t.className = 'toast';
   t.innerHTML = `<span>${esc(msg)}</span>${opts.undo ? `<button>${esc(opts.undoLabel || 'Undo')}</button>` : ''}`;
-  if (opts.undo) t.querySelector('button').onclick = () => { opts.undo(); t.remove(); };
-  $('#toast-root').appendChild(t); setTimeout(() => t.remove(), opts.ms || 3600);
+  const bye = () => { if (t.classList.contains('out')) return; if (!LOS.animOn()) return t.remove(); t.classList.add('out'); setTimeout(() => t.remove(), 260); };
+  if (opts.undo) t.querySelector('button').onclick = () => { opts.undo(); bye(); };
+  $('#toast-root').appendChild(t); setTimeout(bye, opts.ms || 3600);
 };
 LOS.animOn = () => Store.settings().animations !== false && !matchMedia('(prefers-reduced-motion: reduce)').matches;
 LOS.confetti = (n = 60) => {
   if (!LOS.animOn()) return;
   const w = document.createElement('div'); w.className = 'confetti';
   const cols = ['#9C6B4E', '#D9C7B8', '#B5A291', '#E9DED3', '#8A9A7E', '#C9A98F', '#37352F', '#E4D3C2'];
-  for (let i = 0; i < n; i++) { const p = document.createElement('i'); p.style.left = Math.random() * 100 + 'vw'; p.style.background = cols[i % cols.length]; p.style.setProperty('--dx', (Math.random() * 160 - 80) + 'px'); p.style.setProperty('--r', (Math.random() * 720 - 360) + 'deg'); p.style.animationDelay = Math.random() * .35 + 's'; w.appendChild(p); }
+  for (let i = 0; i < n; i++) { const p = document.createElement('i'); if (i % 3 === 0) p.className = 'dot'; else if (i % 5 === 0) p.className = 'strip'; p.style.left = Math.random() * 100 + 'vw'; p.style.background = cols[i % cols.length]; p.style.setProperty('--dx', (Math.random() * 160 - 80) + 'px'); p.style.setProperty('--r', (Math.random() * 720 - 360) + 'deg'); p.style.animationDelay = Math.random() * .35 + 's'; w.appendChild(p); }
   document.body.appendChild(w); setTimeout(() => w.remove(), 2400);
 };
 const CHEERS = ['Nicely done ✿', 'One less thing — lovely.', 'Look at you go!', 'Done and dusted.', 'Small wins count.', 'That’s progress ♡'];
@@ -322,7 +323,7 @@ LOS.modal = ({title, body, foot = '', size = '', onMount, onClose}) => {
   const wrap = document.createElement('div'); wrap.className = 'modal-wrap';
   wrap.innerHTML = `<div class="modal ${size}" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="modal-h"><h2>${esc(title)}</h2><button class="icon-btn" data-close aria-label="Close">${I('x')}</button></div><div class="modal-b">${body}</div>${foot ? `<div class="modal-f">${foot}</div>` : ''}</div>`;
   const prevFocus = document.activeElement;
-  const m = {el: wrap, close() { wrap.remove(); modalStack = modalStack.filter(x => x !== m); onClose && onClose(); prevFocus && prevFocus.focus && prevFocus.focus(); if (LOS._deferRender) LOS.render(); }};
+  const m = {el: wrap, close() { if (m.closed) return; m.closed = true; if (LOS.animOn()) { wrap.classList.add('closing'); wrap.inert = true; $$('[id]', wrap).forEach(x => x.removeAttribute('id')); setTimeout(() => wrap.remove(), 190); } else wrap.remove(); modalStack = modalStack.filter(x => x !== m); onClose && onClose(); prevFocus && prevFocus.focus && prevFocus.focus(); if (LOS._deferRender) LOS.render(); }};
   wrap.addEventListener('mousedown', e => { if (e.target === wrap && !wrap.querySelector('form,textarea,input:not([type=checkbox])')) m.close(); });
   wrap.querySelector('[data-close]').onclick = () => m.close();
   $('#modal-root').appendChild(wrap); modalStack.push(m);
@@ -330,6 +331,7 @@ LOS.modal = ({title, body, foot = '', size = '', onMount, onClose}) => {
   onMount && onMount(wrap, m);
   requestAnimationFrame(() => $$('.progress>i[data-w]', wrap).forEach(i => i.style.width = i.dataset.w + '%'));
   LOS.animateRings && LOS.animateRings(wrap);
+  try { LOS.afterModal && LOS.afterModal(wrap); } catch (e) {}
   return m;
 };
 document.addEventListener('keydown', e => {
@@ -501,9 +503,10 @@ LOS.render = (fresh) => {
   const y = window.scrollY;
   let html;
   try { html = p.render(); } catch (e) { console.error(e); html = `<div class="notice peach">${I('info')}<div>Something went wrong showing this page: ${esc(e.message)}</div></div>`; }
+  LOS.beforeRender && LOS.beforeRender(view);
   view.innerHTML = html;
-  if (fresh && LOS.animOn()) { view.classList.remove('view-enter'); void view.offsetWidth; view.classList.add('view-enter'); }
   try { p.mount && p.mount(view); } catch (e) { console.error(e); }
+  try { LOS.afterRender && LOS.afterRender(view, fresh); } catch (e) { console.error(e); }
   requestAnimationFrame(() => $$('.progress>i[data-w]', view).forEach(i => i.style.width = i.dataset.w + '%'));
   LOS.animateRings && LOS.animateRings(view);
   if (!fresh) window.scrollTo(0, y);
@@ -529,6 +532,7 @@ function renderChrome() {
   const bc = $('#bell-count'); bc.hidden = !notifs.length; bc.textContent = notifs.length > 9 ? '9+' : notifs.length;
   document.body.classList.toggle('no-anim', s.animations === false);
   renderSync();
+  try { LOS.afterChrome && LOS.afterChrome(); } catch (e) {}
 }
 LOS.renderChrome = renderChrome;
 
