@@ -415,7 +415,7 @@ function filterBar() {
   ${active ? `<button class="btn sm ghost" data-action="pf-clear">Clear</button>` : ''}<span class="spacer"></span><button class="btn primary sm" data-action="new-task">${I('plus')} Task</button></div>`;
 }
 LOS.actions.pf = el => { F()[el.dataset.k] = el.value; LOS.render(); };
-LOS.actions.pfq = LOS.debounce(el => { F().pq = el.value; LOS.render(true); setTimeout(() => { const i = $('[data-input=pfq]'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }, 0); }, 250);
+LOS.actions.pfq = LOS.debounce(el => { F().pq = el.value; LOS.render('swap'); setTimeout(() => { const i = $('[data-input=pfq]'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }, 0); }, 250);
 LOS.actions['pf-clear'] = () => { ['pcat', 'pprio', 'pstatus', 'pproj', 'pq', 'pdate', 'pcomp'].forEach(k => delete F()[k]); LOS.render(); };
 
 const VIEWS = [['board', 'Board'], ['list', 'List'], ['table', 'Table'], ['timeline', 'Timeline'], ['week', 'Week'], ['month', 'Month'], ['year', 'Year']];

@@ -364,6 +364,9 @@ body.edit-widgets .widget{outline:2px dashed var(--line-2);outline-offset:3px;bo
 @keyframes slidein{from{opacity:0;transform:translateX(-10px)}}
 #view.fresh .hm-day,#view.fresh .heat>i,#view.fresh .cal .day{animation:cellin .45s var(--out) backwards;animation-delay:calc(var(--c,0) * 9ms + 120ms)}
 @keyframes cellin{from{opacity:0;transform:scale(.7)}}
+/* switching tabs: only the content under the tabs gently fades in */
+.tabswap{animation:tabswap .22s ease-out}
+@keyframes tabswap{from{opacity:.35}}
 /* page header */
 #view.fresh .page-hero .banner{animation:banner .9s var(--out) backwards}
 @keyframes banner{from{clip-path:inset(10% 6% 10% 6% round 22px);opacity:0}to{clip-path:inset(0 0 0 0 round 0)}}

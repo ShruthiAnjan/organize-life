@@ -494,10 +494,12 @@ LOS.go = (page, opts = {}) => {
   LOS.render(true);
   window.scrollTo({top: 0});
 };
-LOS.render = (fresh) => {
+LOS.render = (how) => {
+  // how: true = opening a page (entrance animation), 'tab' = switching tabs, 'swap' = redraw now without animation
+  const fresh = how === true, mode = how === true ? 'fresh' : (how || '');
   const view = $('#view');
   const ae = document.activeElement;
-  if (!fresh && (modalStack.length || (ae && view.contains(ae) && /INPUT|TEXTAREA|SELECT/.test(ae.tagName) && ae.type !== 'checkbox'))) { LOS._deferRender = true; renderChrome(); return; }
+  if (!mode && (modalStack.length || (ae && view.contains(ae) && /INPUT|TEXTAREA|SELECT/.test(ae.tagName) && ae.type !== 'checkbox'))) { LOS._deferRender = true; renderChrome(); return; }
   LOS._deferRender = false;
   const p = LOS.pages[LOS.state.page];
   const y = window.scrollY;
@@ -506,7 +508,7 @@ LOS.render = (fresh) => {
   LOS.beforeRender && LOS.beforeRender(view);
   view.innerHTML = html;
   try { p.mount && p.mount(view); } catch (e) { console.error(e); }
-  try { LOS.afterRender && LOS.afterRender(view, fresh); } catch (e) { console.error(e); }
+  try { LOS.afterRender && LOS.afterRender(view, fresh, mode); } catch (e) { console.error(e); }
   requestAnimationFrame(() => $$('.progress>i[data-w]', view).forEach(i => i.style.width = i.dataset.w + '%'));
   LOS.animateRings && LOS.animateRings(view);
   if (!fresh) window.scrollTo(0, y);
@@ -561,7 +563,7 @@ LOS.actions['set-cover'] = async el => {
 };
 
 LOS.tabsHtml = (page, tabs, cur) => `<div class="tabs" role="tablist">${tabs.map(([k, l]) => `<button role="tab" aria-selected="${k === cur}" class="${k === cur ? 'on' : ''}" data-action="tab" data-page="${page}" data-tab="${k}">${l}</button>`).join('')}</div>`;
-LOS.actions.tab = el => { LOS.state.tabs[el.dataset.page] = el.dataset.tab; LOS.render(true); };
+LOS.actions.tab = el => { if (LOS.state.tabs[el.dataset.page] === el.dataset.tab && el.classList.contains('on')) return; LOS.state.tabs[el.dataset.page] = el.dataset.tab; LOS.render('tab'); };
 LOS.seg = (key, opts, cur, action = 'seg') => `<div class="seg" role="group">${opts.map(([k, l]) => `<button class="${k === cur ? 'on' : ''}" data-action="${action}" data-key="${key}" data-val="${k}">${l}</button>`).join('')}</div>`;
 LOS.actions.seg = el => { LOS.state.filters[el.dataset.key] = el.dataset.val; LOS.render(); };
 LOS.filter = (k, def) => LOS.state.filters[k] ?? def;

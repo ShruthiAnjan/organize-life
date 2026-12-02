@@ -13,7 +13,8 @@ LOS.beforeRender = view => {
   prev = {
     page: LOS.state.page,
     bars: $$('.progress>i[data-w]', view).map(i => i.style.width),
-    rings: $$('.ring .fg[data-off]', view).map(c => c.style.strokeDashoffset)
+    rings: $$('.ring .fg[data-off]', view).map(c => c.style.strokeDashoffset),
+    tabsX: $$('.tabs,.seg', view).map(t => t.scrollLeft)
   };
 };
 
@@ -121,11 +122,23 @@ LOS.afterChrome = () => {
 };
 
 /* ---------- after every redraw ---------- */
-LOS.afterRender = (view, fresh) => {
+LOS.afterRender = (view, fresh, mode) => {
   view.classList.toggle('fresh', !!fresh && on());
+  const same = prev && prev.page === LOS.state.page;
+  // keep sideways-scrolled tab strips where they were (phones), and keep the chosen tab in view
+  if (same && !fresh) $$('.tabs,.seg', view).forEach((t, k) => { if (prev.tabsX[k]) t.scrollLeft = prev.tabsX[k]; });
+  if (mode === 'tab') { const ob = view.querySelector('.tabs>button.on'); if (ob) { const t = ob.parentNode, l = ob.offsetLeft, r = l + ob.offsetWidth; if (l < t.scrollLeft + 8) t.scrollLeft = Math.max(0, l - 24); else if (r > t.scrollLeft + t.clientWidth - 8) t.scrollLeft = r - t.clientWidth + 24; } }
+  if (mode === 'tab' || mode === 'swap') {
+    // a tab switch only changes what's below the tabs: show it in place, without replaying the page
+    $$('.progress>i[data-w]', view).forEach(i => { i.style.transition = 'none'; i.style.width = i.dataset.w + '%'; });
+    $$('.ring .fg[data-off]', view).forEach(c => { c.style.transition = 'none'; c.style.strokeDashoffset = c.dataset.off; });
+    requestAnimationFrame(() => requestAnimationFrame(() => $$('.progress>i[data-w],.ring .fg[data-off]', view).forEach(x => x.style.transition = '')));
+    if (mode === 'tab' && on()) { const tabs = view.querySelector('.tabs'); if (tabs) { let n = tabs.nextElementSibling; while (n) { n.classList.add('tabswap'); n = n.nextElementSibling; } } }
+  }
   if (!on()) { indicators(view, fresh); return; }
   if (fresh) entrance(view);
-  else if (prev && prev.page === LOS.state.page) {
+  else if (mode === 'tab' || mode === 'swap') { /* nothing to glide between: different content */ }
+  else if (same) {
     // let bars and rings move from where they were to where they are now
     $$('.progress>i[data-w]', view).forEach((i, k) => { if (prev.bars[k] != null && prev.bars[k] !== '') { i.style.transition = 'none'; i.style.width = prev.bars[k]; void i.offsetWidth; i.style.transition = ''; } });
     $$('.ring .fg[data-off]', view).forEach((c, k) => { if (prev.rings[k]) { c.style.transition = 'none'; c.style.strokeDashoffset = prev.rings[k]; void c.getBoundingClientRect(); c.style.transition = ''; } });
