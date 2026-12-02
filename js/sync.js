@@ -160,9 +160,9 @@ LOS.onPersist = docId => Sync.markDirty(docId);
 /* sidebar badge */
 LOS.renderSyncBadge = () => {
   const el = document.getElementById('sync-badge'); if (!el) return;
-  if (!Sync.cfg) { el.innerHTML = ''; return; }
+  if (!Sync.cfg) { LOS.setHTML(el, ''); return; }
   const t = {ok: `Synced ${Sync.lastAt ? new Date(Sync.lastAt).toLocaleTimeString(undefined, {hour: 'numeric', minute: '2-digit'}) : ''}`, syncing: 'Syncing…', idle: 'Sync ready', offline: 'Offline — will sync later', retry: 'Sync will retry', error: 'Sync needs attention'}[Sync.state] || '';
-  el.innerHTML = `<button class="sync-badge ${Sync.state}" data-route="settings" title="${esc(Sync.msg || t)}">${I('refresh')}<span class="txt">${esc(t)}</span></button>`;
+  LOS.setHTML(el, `<button class="sync-badge ${Sync.state}" data-route="settings" title="${esc(Sync.msg || t)}">${I('refresh')}<span class="txt">${esc(t)}</span></button>`);
 };
 
 /* settings card */

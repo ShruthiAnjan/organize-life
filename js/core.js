@@ -256,7 +256,7 @@ Store.init = async function () {
 function renderSync() {
   const el = $('#sync-status'); if (!el) return;
   const s = Store.status || {kind: 'off', text: 'Loading…'};
-  el.innerHTML = `<div class="sync"><span class="pip ${s.kind === 'cloud' ? '' : s.kind}"></span><span class="txt">${esc(s.text)}</span></div>${LOS.installPrompt ? `<button class="btn sm" style="margin-top:10px;width:100%" data-action="install-app">${I('download')} <span class="txt">Install app</span></button>` : ''}`;
+  LOS.setHTML(el, `<div class="sync"><span class="pip ${s.kind === 'cloud' ? '' : s.kind}"></span><span class="txt">${esc(s.text)}</span></div>${LOS.installPrompt ? `<button class="btn sm" style="margin-top:10px;width:100%" data-action="install-app">${I('download')} <span class="txt">Install app</span></button>` : ''}`);
   LOS.renderSyncBadge && LOS.renderSyncBadge();
 }
 
@@ -296,6 +296,7 @@ LOS.pickImages = (multiple = true) => new Promise(res => {
 });
 
 /* ---------- UI kit ---------- */
+LOS.setHTML = (el, html) => { if (el._h !== html) { el.innerHTML = html; el._h = html; } };
 LOS.toast = (msg, opts = {}) => {
   const t = document.createElement('div'); t.className = 'toast';
   t.innerHTML = `<span>${esc(msg)}</span>${opts.undo ? `<button>${esc(opts.undoLabel || 'Undo')}</button>` : ''}`;
@@ -522,15 +523,19 @@ const NAV_GROUPS = [['', ['home', 'today']], ['Plan', ['planner', 'goals']], ['L
 function renderChrome() {
   const s = Store.settings(); const cur = LOS.state.page;
   const notifs = LOS.notifications ? LOS.notifications().filter(n => !n.read) : [];
-  $('#nav').innerHTML = NAV_GROUPS.map(([g, items]) => {
+  const nav = $('#nav');
+  const navHtml = NAV_GROUPS.map(([g, items]) => {
     const vis = items.filter(n => LOS.pages[n] && !(s.hidden[n] && LOS.pages[n].hideable !== false));
     if (!vis.length) return '';
     return (g ? `<div class="nav-group eyebrow">${g}</div>` : '<div style="height:6px"></div>') + vis.map(n => {
       const p = LOS.pages[n];
       const badge = n === 'notifications' && notifs.length ? `<span class="count">${notifs.length}</span>` : '';
-      return `<button class="nav-item ${n === cur ? 'active' : ''}" data-route="${n}" title="${esc(p.title)}">${I(p.icon)}<span>${esc(p.title)}</span>${badge}</button>`;
+      return `<button class="nav-item" data-route="${n}" title="${esc(p.title)}">${I(p.icon)}<span>${esc(p.title)}</span>${badge}</button>`;
     }).join('');
   }).join('');
+  // only rebuild the menu when its items or counts change, so it never flickers
+  if (nav._h !== navHtml) { const st = nav.scrollTop, ind = nav.querySelector(':scope>.nav-ind'); nav.innerHTML = navHtml; if (ind) nav.prepend(ind); nav._h = navHtml; nav.scrollTop = st; }
+  $$('.nav-item', nav).forEach(b => { const a = b.dataset.route === cur; if (b.classList.contains('active') !== a) b.classList.toggle('active', a); if (a) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   const bc = $('#bell-count'); bc.hidden = !notifs.length; bc.textContent = notifs.length > 9 ? '9+' : notifs.length;
   document.body.classList.toggle('no-anim', s.animations === false);
   renderSync();
