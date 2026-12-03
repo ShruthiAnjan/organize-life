@@ -83,7 +83,7 @@ function entrance(view) {
   $$('.item,.prio,.kcard', view).forEach(el => { const idx = Array.prototype.indexOf.call(el.parentNode.children, el); el.style.setProperty('--j', Math.min(idx, 12)); });
   // calendar & heat-map cells ripple in
   $$('.hm-day,.heat>i,.cal .day', view).forEach((el, k) => el.style.setProperty('--c', Math.min(k, 60)));
-  $$('.stat .v,.ring .lbl b,.hero-num,[data-count]', view).forEach(countUp);
+  $$('.stat .v:not([data-nc]),.ring .lbl b,.hero-num,[data-count]', view).forEach(countUp);
 }
 
 /* ---------- sliding indicator under the active tab / segment ---------- */

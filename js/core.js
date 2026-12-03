@@ -191,8 +191,8 @@ const Store = LOS.Store = {
     if (obj) { const o = Object.assign({}, obj, {kind, id: rid}); this._set(o); idbPut(docId, o); }
     else { this.mem[kind] && this.mem[kind].delete(rid); idbPut(docId, null); }
   },
-  metaGet(key) { return new Promise(res => { try { const r = this.idb.transaction('docs').objectStore('docs').get(key); r.onsuccess = () => res(r.result || null); r.onerror = () => res(null); } catch (e) { res(null); } }); },
-  metaSet(key, val) { try { const st = this.idb.transaction('docs', 'readwrite').objectStore('docs'); val ? st.put(val, key) : st.delete(key); } catch (e) { console.warn(e); } },
+  async metaGet(key) { const v = await new Promise(res => { try { const r = this.idb.transaction('docs').objectStore('docs').get(key); r.onsuccess = () => res(r.result || null); r.onerror = () => res(null); } catch (e) { res(null); } }); if (v && v.__e) { try { return LOS.Lock && LOS.Lock.key ? await LOS.Lock.dec(v) : null; } catch (e) { return null; } } return v; },
+  metaSet(key, val) { if (LOS.Lock && LOS.Lock.active()) { LOS.Lock.queue(key, val); return; } try { const st = this.idb.transaction('docs', 'readwrite').objectStore('docs'); val ? st.put(val, key) : st.delete(key); } catch (e) { console.warn(e); } },
   emit: null,
   setStatus(kind, text) { this.status = {kind, text}; renderSync(); }
 };
@@ -207,6 +207,7 @@ function idbOpen() {
 }
 function idbPut(id, data) {
   if (!Store.idb) return;
+  if (LOS.Lock && LOS.Lock.active()) { LOS.Lock.queue(id, data); return; }
   try { const tx = Store.idb.transaction('docs', 'readwrite'); const st = tx.objectStore('docs'); data ? st.put(data, id) : st.delete(id); }
   catch (e) { console.warn(e); }
 }
@@ -250,7 +251,7 @@ Store.init = async function () {
     } catch (e) { console.warn('cloud init failed', e); }
   }
   this.mode = 'local';
-  try { this.idb = await idbOpen(); const docs = await idbAll(); docs.forEach(d => d && d.kind && this._set(d)); LOS.standalone = !window.claude; this.setStatus('local', LOS.standalone ? 'Saved on this device' : 'Saved in this browser only'); try { if (navigator.storage && navigator.storage.persist) this.persisted = await navigator.storage.persist(); } catch (e) {} }
+  try { this.idb = await idbOpen(); if (LOS.Lock) await LOS.Lock.gate(); let docs = await idbAll(); if (LOS.Lock) docs = await LOS.Lock.decAll(docs); docs.forEach(d => d && d.kind && this._set(d)); LOS.standalone = !window.claude; this.setStatus('local', LOS.standalone ? 'Saved on this device' : 'Saved in this browser only'); try { if (navigator.storage && navigator.storage.persist) this.persisted = await navigator.storage.persist(); } catch (e) {} }
   catch (e) { this.setStatus('off', 'Storage unavailable — changes won’t persist'); }
 };
 function renderSync() {

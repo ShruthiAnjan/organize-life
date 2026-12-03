@@ -511,6 +511,30 @@ body.side-open #scrim{animation:fade .3s}
 /* inputs glow softly on focus */
 .input:focus,.field input:focus,.field select:focus,.field textarea:focus{box-shadow:0 0 0 4px rgba(201,135,112,.14)}
 
+
+/* ================= login lock ================= */
+body.locked #app{visibility:hidden}
+#lock{position:fixed;inset:0;z-index:150;display:grid;place-items:center;padding:20px;overflow:auto;background:radial-gradient(circle at 20% 15%,#F6ECE4,transparent 55%),radial-gradient(circle at 85% 85%,#ECEFE6,transparent 50%),var(--ivory);animation:fade .35s}
+#lock.out{animation:lockout .4s var(--out,ease) forwards;pointer-events:none}
+@keyframes lockout{to{opacity:0;transform:scale(1.03)}}
+.lock-card{width:100%;max-width:400px;background:var(--surface);border-radius:28px;padding:30px 28px 22px;box-shadow:var(--sh-lg);border:1px solid var(--line);animation:modalin .5s var(--spring,ease)}
+.lock-card.shake{animation:shake .4s}
+@keyframes shake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+.lock-logo{display:block;width:190px;max-width:70%;height:auto;margin:0 auto 18px}
+.lock-card h1{font-size:30px;text-align:center}
+.lock-sub{text-align:center;margin:6px 0 20px;font-size:14px}
+.fpbtn{width:100%;border:0;border-radius:22px;background:linear-gradient(135deg,#F3E4D8,#E9EBE2 70%,#F4ECDD);color:var(--brown);font-weight:600;font-size:15.5px;padding:20px;display:flex;flex-direction:column;align-items:center;gap:12px;cursor:pointer;transition:transform .2s,filter .2s}
+.fpbtn:hover{filter:brightness(.98);transform:translateY(-1px)}.fpbtn:active{transform:scale(.98)}
+.fpic{width:64px;height:64px;border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:0 8px 20px rgba(85,72,63,.12);color:var(--terra)}
+.fpic svg{width:36px;height:36px}
+.fpbtn .fpic{animation:fpglow 2.6s ease-in-out infinite}
+@keyframes fpglow{50%{box-shadow:0 8px 20px rgba(85,72,63,.12),0 0 0 8px rgba(201,135,112,.12)}}
+.lock-or{display:flex;align-items:center;gap:10px;margin:18px 0 6px;color:var(--muted);font-size:12px}
+.lock-or::before,.lock-or::after{content:"";flex:1;height:1px;background:var(--line)}
+.lock-err{min-height:18px;margin:6px 0 10px;font-size:13px;color:var(--bad)}
+.lock-foot{margin:18px 0 0;text-align:center}
+.lnk{border:0;background:none;padding:0;color:var(--terra-d);text-decoration:underline;cursor:pointer;font-size:inherit}
+
 body.no-anim *,body.no-anim *::before,body.no-anim *::after{animation:none!important;transition:none!important}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 

@@ -50,3 +50,7 @@ icons/                app icons
 ```
 
 No build step — plain HTML/CSS/JS. To run locally: `python3 -m http.server` in this folder and open http://localhost:8000.
+
+## Login lock (fingerprint / Face ID / passphrase)
+
+Settings → **Login & security** → *Set up login*. Everything the app keeps on that device (records, photos, sync settings) is then encrypted with AES-256. A random data key does the encrypting; it is stored only wrapped by your passphrase (PBKDF2-SHA256, 600k rounds) and, optionally, by your device's fingerprint / Face ID / Windows Hello via a WebAuthn passkey with the PRF extension. The app locks after the inactivity time you choose, or right away with the lock button in the top bar. Login is per device. Forgetting the passphrase and losing biometrics means the data on that device can't be opened; reconnecting device sync brings it back.
